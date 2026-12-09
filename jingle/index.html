@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Merry Christmas from Mauritius 💨</title>
+<meta name="description" content="Tap anywhere – it farts Jingle Bells. With love from Mauritius, from Gilbert Bouic.">
+<link rel="canonical" href="https://gilbertbouic.github.io/xmas-2026/jingle/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Merry Christmas from Mauritius 💨">
+<meta property="og:description" content="Tap anywhere – it farts Jingle Bells. With love from Mauritius, from Gilbert Bouic.">
+<meta property="og:url" content="https://gilbertbouic.github.io/xmas-2026/jingle/">
+<meta property="og:image" content="https://gilbertbouic.github.io/xmas-2026/share-card.jpg">
+<meta property="og:image:secure_url" content="https://gilbertbouic.github.io/xmas-2026/share-card.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="1024">
+<meta property="og:image:alt" content="Gilbert Bouic on a Mauritius beach at sunset with Le Morne, a lit palm tree and a red flamboyant tree. Happy Christmas – With love from Mauritius.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Merry Christmas from Mauritius 💨">
+<meta name="twitter:description" content="Tap anywhere – it farts Jingle Bells. With love from Mauritius, from Gilbert Bouic.">
+<meta name="twitter:image" content="https://gilbertbouic.github.io/xmas-2026/share-card.jpg">
+<meta name="twitter:image:alt" content="Happy Christmas – With love from Mauritius. Gilbert Bouic on a Mauritius beach at sunset.">
+<meta name="theme-color" content="#2a1430">
+<style>
+  :root { --gold: #f6d58a; --gold-deep: #d9a94c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+    font-family: Georgia, "Times New Roman", serif;
+    color: #fbe9c8;
+    background:
+      radial-gradient(ellipse at 50% 0%, #5a2a3a 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 100%, #163a4a 0%, transparent 60%),
+      linear-gradient(180deg, #2a1430 0%, #1d1530 50%, #0f1d2b 100%);
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .card-wrap {
+    position: relative;
+    width: min(92vw, 78vh, 760px);
+    width: min(92vw, 78dvh, 760px);
+    aspect-ratio: 1 / 1;
+    border-radius: 14px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 2px rgba(246,213,138,.35), 0 0 40px rgba(246,213,138,.18);
+    overflow: hidden;
+    animation: cardGlow 6s ease-in-out infinite;
+  }
+  @keyframes cardGlow {
+    0%, 100% { box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 2px rgba(246,213,138,.35), 0 0 36px rgba(246,213,138,.16); }
+    50%      { box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 2px rgba(246,213,138,.6),  0 0 60px rgba(246,213,138,.32); }
+  }
+  .card-wrap img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+  .twinkle {
+    position: absolute;
+    width: 10px; height: 10px;
+    margin: -5px 0 0 -5px;
+    pointer-events: none;
+    background: radial-gradient(circle, #fffbe8 0%, rgba(255,236,170,.9) 30%, rgba(255,220,120,0) 70%);
+    border-radius: 50%;
+    opacity: 0;
+    animation: twinkle var(--d, 3s) ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+  }
+  .twinkle::before, .twinkle::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    background: linear-gradient(90deg, transparent, rgba(255,245,210,.95), transparent);
+    transform: translate(-50%, -50%);
+  }
+  .twinkle::before { width: 260%; height: 1px; }
+  .twinkle::after  { width: 1px; height: 260%; background: linear-gradient(180deg, transparent, rgba(255,245,210,.95), transparent); }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0; transform: scale(.4) rotate(0deg); }
+    50%      { opacity: .95; transform: scale(1.15) rotate(20deg); }
+  }
+  .hint {
+    margin: 0;
+    font-size: clamp(15px, 3.6vw, 19px);
+    letter-spacing: .02em;
+    color: #f6d58a;
+    text-shadow: 0 1px 6px rgba(0,0,0,.5);
+    animation: hintPulse 2.8s ease-in-out infinite;
+  }
+  @keyframes hintPulse { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+  .sound-toggle {
+    position: fixed;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 20;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(246,213,138,.45);
+    background: rgba(20,12,28,.55);
+    color: #f6d58a;
+    font: 14px/1 Georgia, serif;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .sound-toggle[aria-pressed="true"] { background: rgba(246,213,138,.22); }
+  @media (prefers-reduced-motion: reduce) {
+    .card-wrap, .hint { animation: none; }
+    .twinkle { animation-duration: 6s; }
+  }
+</style>
+</head>
+<body>
+  <main class="card-wrap" id="card">
+    <img src="../card.jpg" width="1024" height="1024" alt="Gilbert Bouic on a Mauritius beach at sunset with Le Morne, a palm tree wrapped in fairy lights and baubles, and a red flamboyant tree. Happy Christmas – With love from Mauritius.">
+    <!-- gentle twinkles: fairy lights on the palm (left) and sparkles in the sky -->
+    <span class="twinkle" style="left:9%;  top:24%; --d:3.2s; --delay:0s"></span>
+    <span class="twinkle" style="left:17%; top:33%; --d:2.6s; --delay:.8s"></span>
+    <span class="twinkle" style="left:8%;  top:45%; --d:3.6s; --delay:1.5s"></span>
+    <span class="twinkle" style="left:15%; top:58%; --d:2.9s; --delay:.3s"></span>
+    <span class="twinkle" style="left:6%;  top:70%; --d:3.4s; --delay:2.1s"></span>
+    <span class="twinkle" style="left:55%; top:6%;  --d:3.1s; --delay:.5s"></span>
+    <span class="twinkle" style="left:71%; top:9%;  --d:2.7s; --delay:1.2s"></span>
+    <span class="twinkle" style="left:80%; top:5%;  --d:3.8s; --delay:2.4s"></span>
+    <span class="twinkle" style="left:44%; top:17%; --d:3.3s; --delay:1.8s"></span>
+    <span class="twinkle" style="left:88%; top:20%; --d:2.8s; --delay:.9s"></span>
+  </main>
+  <p class="hint">Tap anywhere – it farts Jingle Bells 💨</p>
+  <button class="sound-toggle" id="sound" type="button" aria-pressed="true" title="Turn the farting Jingle Bells on or off">💨 Sound on</button>
+
+<script>
+(function () {
+  "use strict";
+
+  // Farting Jingle Bells (Web Audio synthesis, no audio files). Sound on by default.
+  // Each click/tap plays the next phrase of the Jingle Bells chorus; after the last
+  // phrase it loops back to the start.
+  var soundOn = true;
+  var ctx = null, master = null, noiseBuf = null, curve = null;
+  var phraseIndex = 0;
+  var queueEnd = 0;
+
+  var BEAT = 0.34;   // seconds per beat (quarter note) -> ~176 bpm, lively
+  var GAP  = 0.03;   // tiny silence between consecutive farts so repeats are distinct
+
+  // Melody notes dropped two octaves (E4 -> E2) so they sound farty but stay in tune.
+  var F = { C: 65.41, D: 73.42, E: 82.41, F: 87.31, G: 98.00 };
+
+  // Full chorus in C major, 4/4, [note, beats]. Rhythm from the standard chorus:
+  // bars 1-2: 1 1 2 | bar 3: 1 1 1½ ½ | bar 4: 4 | bar 5: 1 1 1½ ½ |
+  // bar 6: 1 1 1 ½ ½ | bar 7: 1 1 1 1 | bar 8: 2 2 | bars 9-14 = 1-6 |
+  // bar 15: 1 1 1 1 | bar 16: 4
+  var PHRASES = [
+    [["E",1],["E",1],["E",2]],                                   // 1: Jingle bells
+    [["E",1],["E",1],["E",2]],                                   // 2: jingle bells
+    [["E",1],["G",1],["C",1.5],["D",0.5], ["E",4]],              // 3: jingle all the way
+    [["F",1],["F",1],["F",1.5],["F",0.5], ["F",1],["E",1],["E",1],["E",0.5],["E",0.5], ["E",1],["D",1],["D",1],["E",1], ["D",2],["G",2]],                                                          // 4: Oh what fun... open sleigh, hey!
+    [["E",1],["E",1],["E",2]],                                   // 5: Jingle bells
+    [["E",1],["E",1],["E",2]],                                   // 6: jingle bells
+    [["E",1],["G",1],["C",1.5],["D",0.5], ["E",4]],              // 7: jingle all the way
+    [["F",1],["F",1],["F",1.5],["F",0.5], ["F",1],["E",1],["E",1],["E",0.5],["E",0.5], ["G",1],["G",1],["F",1],["D",1], ["C",4]]                                                           // 8: Oh what fun... open sleigh
+  ];
+
+  function getCtx() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!ctx) {
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.9;
+      var comp = ctx.createDynamicsCompressor();
+      master.connect(comp);
+      comp.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended" && ctx.resume) ctx.resume();
+    return ctx;
+  }
+
+  function getNoise() {
+    if (noiseBuf) return noiseBuf;
+    var len = Math.floor(ctx.sampleRate * 2);
+    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return noiseBuf;
+  }
+
+  function getCurve() {
+    if (curve) return curve;
+    var n = 1024;
+    curve = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var x = (i * 2) / (n - 1) - 1;
+      curve[i] = Math.tanh(3.2 * x);
+    }
+    return curve;
+  }
+
+  // One fart at time t0, pitched to freq, lasting dur seconds.
+  function fart(t0, freq, dur) {
+    var end = t0 + dur;
+
+    // overall envelope: fast attack, rough fluttering body, quick-ish tail
+    var env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.exponentialRampToValueAtTime(1.0, t0 + 0.012);
+    var steps = Math.max(3, Math.round(dur / 0.045));
+    for (var s = 1; s < steps; s++) {
+      var tt = t0 + (dur * s) / steps;
+      var base = 0.95 * (1 - 0.55 * (s / steps));      // slow decay
+      var rough = 0.65 + Math.random() * 0.35;          // sputtering
+      env.gain.exponentialRampToValueAtTime(Math.max(0.02, base * rough), tt);
+    }
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    // low-pass on the whole fart, closing as it dies away
+    var lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(1600, t0);
+    lp.frequency.exponentialRampToValueAtTime(420, end);
+    lp.Q.value = 1.2;
+    env.connect(lp);
+    lp.connect(master);
+
+    // buzzing core: sawtooth + square, slightly detuned, with wobble (vibrato + flutter)
+    var lfo = ctx.createOscillator();
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(16 + Math.random() * 9, t0);   // flutter rate
+    var lfoAmt = ctx.createGain();
+    lfoAmt.gain.setValueAtTime(freq * 0.035, t0);
+    lfo.connect(lfoAmt);
+
+    var shaper = ctx.createWaveShaper();
+    shaper.curve = getCurve();
+    shaper.oversample = "2x";
+    var tone = ctx.createGain();
+    tone.gain.value = 0.42;
+    shaper.connect(tone);
+    tone.connect(env);
+
+    [["sawtooth", 1.0, 0], ["square", 0.5, 9]].forEach(function (p) {
+      var o = ctx.createOscillator();
+      o.type = p[0];
+      o.frequency.setValueAtTime(freq, t0);
+      o.frequency.exponentialRampToValueAtTime(freq * 0.93, end);  // gentle pitch sag at the end
+      o.detune.setValueAtTime(p[2], t0);
+      lfoAmt.connect(o.frequency);
+      var g = ctx.createGain();
+      g.gain.value = p[1];
+      o.connect(g);
+      g.connect(shaper);
+      o.start(t0); o.stop(end + 0.02);
+    });
+    lfo.start(t0); lfo.stop(end + 0.02);
+
+    // breathy sputter: noise through a band-pass that follows the pitch
+    var noise = ctx.createBufferSource();
+    noise.buffer = getNoise();
+    noise.loop = true;
+    var bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(freq * 4.5, t0);
+    bp.frequency.exponentialRampToValueAtTime(freq * 2.5, end);
+    bp.Q.value = 1.1;
+    var ng = ctx.createGain();
+    ng.gain.value = 0.55;
+    noise.connect(bp);
+    bp.connect(ng);
+    ng.connect(env);
+    noise.start(t0); noise.stop(end + 0.02);
+  }
+
+  function playNextPhrase() {
+    if (!soundOn) return;
+    try {
+      if (!getCtx()) return;
+      var now = ctx.currentTime;
+      // if the previous phrase is still going, queue this one right after it
+      var t = Math.max(now + 0.03, queueEnd);
+      var phrase = PHRASES[phraseIndex % PHRASES.length];
+      phraseIndex = (phraseIndex + 1) % PHRASES.length;
+      for (var i = 0; i < phrase.length; i++) {
+        var slot = phrase[i][1] * BEAT;
+        var dur = Math.min(0.45, Math.max(0.12, slot - GAP));
+        fart(t, F[phrase[i][0]], dur);
+        t += slot;
+      }
+      queueEnd = t + 0.08;
+    } catch (e) { /* sound is optional */ }
+  }
+
+  var soundBtn = document.getElementById("sound");
+  soundBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    soundBtn.textContent = soundOn ? "💨 Sound on" : "Sound off";
+    try {
+      if (master) master.gain.setTargetAtTime(soundOn ? 0.9 : 0, ctx.currentTime, 0.02);
+      if (soundOn) getCtx();
+    } catch (err) {}
+  });
+
+  document.addEventListener("pointerdown", function (e) {
+    if (e.target.closest && e.target.closest(".sound-toggle")) return;
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    playNextPhrase();
+  });
+
+  // keyboard: Enter/Space plays the next phrase too
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    if (document.activeElement === soundBtn) return;
+    e.preventDefault();
+    playNextPhrase();
+  });
+
+})();
+</script>
+</body>
+</html>
