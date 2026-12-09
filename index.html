@@ -181,7 +181,7 @@
     <span class="twinkle" style="left:88%; top:20%; --d:2.8s; --delay:.9s"></span>
   </main>
   <p class="hint">Tap anywhere for a surprise ✨</p>
-  <button class="sound-toggle" id="sound" type="button" aria-pressed="false" title="Turn a soft chime on or off">🔇 Sound off</button>
+  <button class="sound-toggle" id="sound" type="button" aria-pressed="true" title="Turn a soft chime on or off">🔔 Sound on</button>
 
 <script>
 (function () {
@@ -290,8 +290,8 @@
     removeAfter(el, 2800);
   }
 
-  // soft chime (Web Audio, generated tones, off by default)
-  var soundOn = false;
+  // soft chime (Web Audio, generated tones, on by default)
+  var soundOn = true;
   var ctx = null;
   var chimeStep = 0;
   var NOTES = [1046.5, 1318.5, 1568.0, 1760.0, 2093.0]; // C6 E6 G6 A6 C7
