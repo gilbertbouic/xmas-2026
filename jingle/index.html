@@ -141,15 +141,16 @@
   // Each click/tap plays the next phrase of the Jingle Bells chorus; after the last
   // phrase it loops back to the start.
   var soundOn = true;
-  var ctx = null, master = null, noiseBuf = null, curve = null;
+  var ctx = null, master = null;
   var phraseIndex = 0;
   var queueEnd = 0;
 
   var BEAT = 0.34;   // seconds per beat (quarter note) -> ~176 bpm, lively
   var GAP  = 0.03;   // tiny silence between consecutive farts so repeats are distinct
 
-  // Melody notes dropped two octaves (E4 -> E2) so they sound farty but stay in tune.
-  var F = { C: 65.41, D: 73.42, E: 82.41, F: 87.31, G: 98.00 };
+  // Melody notes dropped one octave (E4 -> E3): low enough to sound farty, high enough
+  // for phone speakers to reproduce the flapping pulses.
+  var F = { C: 130.81, D: 146.83, E: 164.81, F: 174.61, G: 196.00 };
 
   // Full chorus in C major, 4/4, [note, beats]. Rhythm from the standard chorus:
   // bars 1-2: 1 1 2 | bar 3: 1 1 1½ ½ | bar 4: 4 | bar 5: 1 1 1½ ½ |
@@ -174,6 +175,11 @@
       master = ctx.createGain();
       master.gain.value = 0.9;
       var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 12;
+      comp.ratio.value = 3;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.15;
       master.connect(comp);
       comp.connect(ctx.destination);
     }
@@ -181,98 +187,160 @@
     return ctx;
   }
 
-  function getNoise() {
-    if (noiseBuf) return noiseBuf;
-    var len = Math.floor(ctx.sampleRate * 2);
-    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
-    var d = noiseBuf.getChannelData(0);
-    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    return noiseBuf;
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  // RBJ biquad, run over a sample array in place.
+  function biquad(x, sr, type, f0, Q) {
+    f0 = Math.min(f0, sr * 0.45);
+    var w = 2 * Math.PI * f0 / sr, c = Math.cos(w), s = Math.sin(w), al = s / (2 * Q);
+    var b0, b1, b2, a0 = 1 + al, a1 = -2 * c, a2 = 1 - al;
+    if (type === "lowpass")       { b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2; }
+    else if (type === "highpass") { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; }
+    else                          { b0 = al; b1 = 0; b2 = -al; }          // bandpass (0 dB peak)
+    b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
+    var x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (var i = 0; i < x.length; i++) {
+      var xi = x[i];
+      var y = b0 * xi + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = xi; y2 = y1; y1 = y;
+      x[i] = y;
+    }
   }
 
-  function getCurve() {
-    if (curve) return curve;
-    var n = 1024;
-    curve = new Float32Array(n);
-    for (var i = 0; i < n; i++) {
-      var x = (i * 2) / (n - 1) - 1;
-      curve[i] = Math.tanh(3.2 * x);
+  // Build one fart as raw samples: irregular sphincter-flap pulse train at the note pitch,
+  // plus breathy/wet noise and sputter crackles, shaped by body resonances.
+  function buildFart(sr, freq, dur) {
+    var n = Math.ceil(sr * (dur + 0.06));
+    var flaps = new Float32Array(n);   // pitched flap pulse train
+    var air = new Float32Array(n);     // breathy / wet noise
+    var wet = rnd(0.0, 1.0);           // 0 = dry raspberry, 1 = wet, spluttery
+
+    // Character of this particular fart (varies every time)
+    var openFrac = rnd(0.28, 0.5);      // how long each flap is "open" (fraction of a period)
+    var skew = rnd(0.35, 0.7);          // <0.5 = fast opening, slower closing (asymmetric flap)
+    var rebound = rnd(0.15, 0.45);      // small elastic snap-back after each flap
+    var jitP = rnd(0.15, 0.30), jitA = rnd(0.15, 0.30);
+    var flutterRate = rnd(5, 12), flutterPhase = rnd(0, 6.28), flutterDepth = rnd(0.12, 0.3);
+    var rise = rnd(0.03, 0.07), droop = rnd(0.06, 0.14);   // onset pitch rise, end droop
+    function contourAt(u) {
+      var c = 1;
+      if (u < 0.12) c = 1 - rise * (1 - u / 0.12);
+      if (u > 0.65) c *= 1 - droop * ((u - 0.65) / 0.35);
+      return c;
     }
-    return curve;
+
+    // Ideal flap grid from the integrated pitch contour (carries rise and droop).
+    var phase = new Float64Array(n + 2), acc = 0;
+    for (var pi = 0; pi < phase.length; pi++) {
+      phase[pi] = acc;
+      acc += freq * contourAt(Math.min(1, (pi / sr) / dur)) / sr;
+    }
+    var grid = [], nextCycle = 0;
+    for (var gi = 0; gi < n; gi++) {
+      if (phase[gi] >= nextCycle) { grid.push(gi / sr); nextCycle += 1; }
+    }
+
+    var P = 1 / freq;                  // nominal period
+    var slowA = 0, prevOff = 0;
+    for (var g = 0; g < grid.length; g++) {
+      // bounded offset from the ideal grid: irregular flapping, no accumulated drift
+      var off = jitP * P * rnd(-0.8, 0.8);
+      if (g > 0 && Math.sign(off) === Math.sign(prevOff)) off *= 0.4;
+      prevOff = off;
+      var t = Math.max(0, grid[g] + off);
+
+      // per-flap amplitude: slow drift + flap-to-flap randomness
+      slowA = 0.7 * slowA + 0.3 * rnd(-1, 1);
+      var amp = 1 + jitA * (0.6 * slowA + 0.6 * rnd(-1, 1));
+
+      // overall envelope: quick attack, body with slow flutter, fade at the end
+      var atk = 0.012, env;
+      if (t < atk) env = 0.35 + 0.65 * (t / atk);
+      else env = 1 - 0.3 * ((t - atk) / Math.max(0.001, dur - atk));
+      if (t > dur - 0.05) env *= Math.max(0, 1 - (t - dur + 0.05) / 0.05);
+      env *= 1 - flutterDepth * (0.5 + 0.5 * Math.sin(2 * Math.PI * flutterRate * t + flutterPhase));
+      amp *= env;
+
+      var start = Math.floor(t * sr);
+      var openLen = P * openFrac * rnd(0.85, 1.15);   // seconds the flap is open
+      var len = Math.min(n - start, Math.floor(sr * openLen));
+      var sk = skew * rnd(0.9, 1.1);
+      for (var i = 0; i < len; i++) {
+        var x = (i / sr) / openLen;                   // 0..1 across the open flap
+        // asymmetric rounded bump: x^a (1-x)^b normalised to peak 1
+        var a = 1.2 * sk / 0.5, b = 1.2 * (1 - sk) / 0.5 + 0.6;
+        var v = Math.pow(x, a) * Math.pow(1 - x, b);
+        flaps[start + i] += amp * v;
+      }
+      // elastic snap-back: short, smaller negative lobe right after the flap closes
+      var rb0 = start + len, rbLen = Math.floor(sr * openLen * 0.6);
+      for (var r = 0; r < rbLen && rb0 + r < n; r++) {
+        var y = r / rbLen;
+        flaps[rb0 + r] -= amp * rebound * Math.sin(Math.PI * y) * (1 - y);
+      }
+
+      // breath escaping with the flap: smooth-windowed noise burst
+      var nlen = Math.min(n - start, Math.floor(sr * P * 0.9));
+      var namp = amp * (0.25 + 0.45 * wet);
+      for (var j = 0; j < nlen; j++) {
+        var w = Math.sin(Math.PI * j / Math.max(1, nlen));
+        air[start + j] += namp * w * (Math.random() * 2 - 1);
+      }
+    }
+
+    // ---- wet sputter crackles at the start and end ---------------------------
+    function crackle(center, spread, count) {
+      for (var c = 0; c < count; c++) {
+        var s0 = Math.floor((center + rnd(-spread, spread)) * sr);
+        if (s0 < 0 || s0 >= n) continue;
+        var cl = Math.floor(sr * rnd(0.002, 0.007));
+        var ca = rnd(0.4, 1.0) * (0.35 + 0.65 * wet);
+        var pol = Math.random() < 0.5 ? -1 : 1;
+        for (var k = 0; k < cl && s0 + k < n; k++) {
+          var yk = k / cl;
+          air[s0 + k] += pol * ca * Math.sin(Math.PI * yk) * Math.exp(-3 * yk);
+        }
+      }
+    }
+    if (Math.random() < 0.75) crackle(0.012, 0.012, Math.floor(rnd(1, 4)));
+    if (Math.random() < 0.85) crackle(dur - 0.005, 0.03, Math.floor(rnd(2, 6)));
+
+    // ---- resonances: body / cheek "formants" (150-600 Hz) --------------------
+    var f1 = rnd(160, 280), f2 = rnd(350, 600);
+    var r1 = new Float32Array(flaps), r2 = new Float32Array(flaps);
+    biquad(r1, sr, "bandpass", f1, rnd(1.2, 2.2));
+    biquad(r2, sr, "bandpass", f2, rnd(1.5, 3));
+    var g1 = rnd(0.7, 1.2), g2 = rnd(0.25, 0.6) * (0.6 + 0.6 * wet);
+    biquad(air, sr, "bandpass", rnd(300, 700), 0.7);
+
+    var out = new Float32Array(n);
+    var airMix = rnd(0.3, 0.55);
+    for (var m = 0; m < n; m++) out[m] = flaps[m] + g1 * r1[m] + g2 * r2[m] + airMix * air[m];
+
+    // gentle body: remove rumble below ~60 Hz, tame anything above ~1.8 kHz
+    biquad(out, sr, "highpass", 60, 0.7);
+    biquad(out, sr, "lowpass", rnd(1500, 2200), 0.7);
+
+    // soft saturation rounds peaks and thickens the sound
+    var drive = rnd(1.1, 1.5), peak = 0;
+    for (var q = 0; q < n; q++) {
+      out[q] = Math.tanh(drive * out[q]);
+      peak = Math.max(peak, Math.abs(out[q]));
+    }
+    var norm = peak > 0 ? 0.85 / peak : 1;
+    for (var z = 0; z < n; z++) out[z] *= norm;
+
+    var buf = ctx.createBuffer(1, n, sr);
+    buf.getChannelData(0).set(out);
+    return buf;
   }
 
   // One fart at time t0, pitched to freq, lasting dur seconds.
   function fart(t0, freq, dur) {
-    var end = t0 + dur;
-
-    // overall envelope: fast attack, rough fluttering body, quick-ish tail
-    var env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, t0);
-    env.gain.exponentialRampToValueAtTime(1.0, t0 + 0.012);
-    var steps = Math.max(3, Math.round(dur / 0.045));
-    for (var s = 1; s < steps; s++) {
-      var tt = t0 + (dur * s) / steps;
-      var base = 0.95 * (1 - 0.55 * (s / steps));      // slow decay
-      var rough = 0.65 + Math.random() * 0.35;          // sputtering
-      env.gain.exponentialRampToValueAtTime(Math.max(0.02, base * rough), tt);
-    }
-    env.gain.exponentialRampToValueAtTime(0.0001, end);
-
-    // low-pass on the whole fart, closing as it dies away
-    var lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.setValueAtTime(1600, t0);
-    lp.frequency.exponentialRampToValueAtTime(420, end);
-    lp.Q.value = 1.2;
-    env.connect(lp);
-    lp.connect(master);
-
-    // buzzing core: sawtooth + square, slightly detuned, with wobble (vibrato + flutter)
-    var lfo = ctx.createOscillator();
-    lfo.type = "sine";
-    lfo.frequency.setValueAtTime(16 + Math.random() * 9, t0);   // flutter rate
-    var lfoAmt = ctx.createGain();
-    lfoAmt.gain.setValueAtTime(freq * 0.035, t0);
-    lfo.connect(lfoAmt);
-
-    var shaper = ctx.createWaveShaper();
-    shaper.curve = getCurve();
-    shaper.oversample = "2x";
-    var tone = ctx.createGain();
-    tone.gain.value = 0.42;
-    shaper.connect(tone);
-    tone.connect(env);
-
-    [["sawtooth", 1.0, 0], ["square", 0.5, 9]].forEach(function (p) {
-      var o = ctx.createOscillator();
-      o.type = p[0];
-      o.frequency.setValueAtTime(freq, t0);
-      o.frequency.exponentialRampToValueAtTime(freq * 0.93, end);  // gentle pitch sag at the end
-      o.detune.setValueAtTime(p[2], t0);
-      lfoAmt.connect(o.frequency);
-      var g = ctx.createGain();
-      g.gain.value = p[1];
-      o.connect(g);
-      g.connect(shaper);
-      o.start(t0); o.stop(end + 0.02);
-    });
-    lfo.start(t0); lfo.stop(end + 0.02);
-
-    // breathy sputter: noise through a band-pass that follows the pitch
-    var noise = ctx.createBufferSource();
-    noise.buffer = getNoise();
-    noise.loop = true;
-    var bp = ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.setValueAtTime(freq * 4.5, t0);
-    bp.frequency.exponentialRampToValueAtTime(freq * 2.5, end);
-    bp.Q.value = 1.1;
-    var ng = ctx.createGain();
-    ng.gain.value = 0.55;
-    noise.connect(bp);
-    bp.connect(ng);
-    ng.connect(env);
-    noise.start(t0); noise.stop(end + 0.02);
+    var src = ctx.createBufferSource();
+    src.buffer = buildFart(ctx.sampleRate, freq, dur);
+    src.connect(master);
+    src.start(t0);
   }
 
   function playNextPhrase() {
