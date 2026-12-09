@@ -47,11 +47,16 @@
     user-select: none;
     -webkit-user-select: none;
   }
-  .card-wrap {
+  .card-outer {
     position: relative;
     width: min(92vw, 78vh, 760px);
     width: min(92vw, 78dvh, 760px);
     aspect-ratio: 1 / 1;
+  }
+  .card-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
     border-radius: 14px;
     box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 2px rgba(246,213,138,.35), 0 0 40px rgba(246,213,138,.18);
     overflow: hidden;
@@ -60,6 +65,42 @@
   @keyframes cardGlow {
     0%, 100% { box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 2px rgba(246,213,138,.35), 0 0 36px rgba(246,213,138,.16); }
     50%      { box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 2px rgba(246,213,138,.6),  0 0 60px rgba(246,213,138,.32); }
+  }
+  /* Dancer on the beach (right-hand sand) and the puffs from his bottom */
+  .stage { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+  .dancer {
+    position: absolute;
+    left: 72.4%; top: 52%;
+    width: 26.2%;
+    aspect-ratio: 363 / 640;
+    transform-origin: 50% 96%;
+  }
+  .dancer .sway {
+    position: absolute; inset: 0;
+    transform-origin: 50% 96%;
+    animation: idleSway 2.6s ease-in-out infinite alternate;
+  }
+  .dancer img {
+    display: block; width: 100%; height: 100%;
+    pointer-events: none; -webkit-user-drag: none;
+    filter: drop-shadow(0 2px 3px rgba(60,30,0,.35));
+  }
+  .dancer .butt { position: absolute; left: 56%; top: 61%; width: 0; height: 0; }
+  @keyframes idleSway {
+    0%   { transform: rotate(-1.6deg) translateY(0); }
+    100% { transform: rotate(1.6deg) translateY(-0.8%); }
+  }
+  .puff { position: absolute; width: 0; height: 0; pointer-events: none; }
+  .puff i {
+    position: absolute; left: 0; top: 0;
+    width: var(--s); height: var(--s);
+    margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 36% 34%, rgba(255,255,255,1) 0%, rgba(243,248,235,1) 38%, rgba(208,226,192,1) 74%, rgba(178,202,160,1) 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(120,140,100,.35), 0 0 6px rgba(230,240,215,.5);
+    opacity: 0;
+    will-change: transform, opacity;
   }
   .card-wrap img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
   .twinkle {
@@ -110,13 +151,14 @@
   }
   .sound-toggle[aria-pressed="true"] { background: rgba(246,213,138,.22); }
   @media (prefers-reduced-motion: reduce) {
-    .card-wrap, .hint { animation: none; }
+    .card-wrap, .hint, .dancer .sway { animation: none; }
     .twinkle { animation-duration: 6s; }
   }
 </style>
 </head>
 <body>
-  <main class="card-wrap" id="card">
+  <div class="card-outer" id="card">
+  <main class="card-wrap">
     <img src="../card.jpg" width="1024" height="1024" alt="Gilbert Bouic on a Mauritius beach at sunset with Le Morne, a palm tree wrapped in fairy lights and baubles, and a red flamboyant tree. Happy Christmas – With love from Mauritius.">
     <!-- gentle twinkles: fairy lights on the palm (left) and sparkles in the sky -->
     <span class="twinkle" style="left:9%;  top:24%; --d:3.2s; --delay:0s"></span>
@@ -130,6 +172,12 @@
     <span class="twinkle" style="left:44%; top:17%; --d:3.3s; --delay:1.8s"></span>
     <span class="twinkle" style="left:88%; top:20%; --d:2.8s; --delay:.9s"></span>
   </main>
+  <div class="stage" id="stage" aria-hidden="true">
+    <div class="dancer" id="dancer">
+      <div class="sway"><img src="dancer.webp" width="363" height="640" alt=""><span class="butt" id="butt"></span></div>
+    </div>
+  </div>
+  </div>
   <p class="hint">Tap anywhere 💨</p>
   <button class="sound-toggle" id="sound" type="button" aria-pressed="true" title="Turn the farting Jingle Bells on or off">💨 Sound on</button>
 
@@ -343,6 +391,88 @@
     src.start(t0);
   }
 
+
+  // ---- Dance + puffs, synced to each scheduled fart ---------------------------------
+  var stage = document.getElementById("stage");
+  var dancer = document.getElementById("dancer");
+  var butt = document.getElementById("butt");
+  var cardEl = document.getElementById("card");
+  var vq = [];            // pending visual events {t, dur}
+  var vRaf = 0;
+  var side = 1;           // alternates left/right with every fart
+
+  function latency() {
+    var l = (ctx && (ctx.outputLatency || ctx.baseLatency)) || 0;
+    return l > 0.25 ? 0.25 : l;
+  }
+
+  function wiggle(dur) {
+    var s = side; side = -side;
+    var d = Math.max(180, Math.min(420, dur * 1000 * 0.95));
+    try {
+      dancer.animate([
+        { transform: "translate(0,0) rotate(0deg) skewX(0deg) scale(1,1)", offset: 0 },
+        { transform: "translate(" + (s * 1.5) + "%,-4%) rotate(" + (s * 6) + "deg) skewX(" + (-s * 4) + "deg) scale(.96,1.05)", offset: 0.32 },
+        { transform: "translate(" + (-s * 0.8) + "%,0) rotate(" + (-s * 2.5) + "deg) skewX(" + (s * 2) + "deg) scale(1.05,.94)", offset: 0.68 },
+        { transform: "translate(0,0) rotate(0deg) skewX(0deg) scale(1,1)", offset: 1 }
+      ], { duration: d, easing: "cubic-bezier(.3,.7,.4,1)" });
+    } catch (e) { /* older browsers: skip the wiggle */ }
+  }
+
+  function puff(dur) {
+    var cr = cardEl.getBoundingClientRect();
+    var br = butt.getBoundingClientRect();
+    if (!cr.width) return;
+    var x = (br.left + br.width / 2 - cr.left) / cr.width * 100;
+    var y = (br.top + br.height / 2 - cr.top) / cr.height * 100;
+    var k = Math.max(0, Math.min(1, (dur - 0.12) / 0.33));     // 0 = short toot, 1 = long one
+    var scale = 0.7 + 0.9 * k;
+    var base = cr.width * 0.03 * scale;                       // circle size in px
+    var life = 650 + 250 * k + Math.random() * 60;             // ms
+    var wrap = document.createElement("div");
+    wrap.className = "puff";
+    wrap.style.left = x + "%"; wrap.style.top = y + "%";
+    var n = 4 + (k > 0.5 ? 2 : 1);
+    for (var i = 0; i < n; i++) {
+      var c = document.createElement("i");
+      var sz = base * (0.8 + Math.random() * 0.6);
+      c.style.setProperty("--s", sz.toFixed(1) + "px");
+      // burst backwards (out to the right and towards the viewer), then drift up
+      var dx = base * (0.5 + Math.random() * 1.1 * scale) * (0.6 + 0.8 * i / n);
+      var dy = base * (-0.6 + Math.random() * 1.3);
+      var rise = -base * (0.9 + Math.random() * 1.1);
+      var g = 1.3 + Math.random() * 0.6;
+      var delay = Math.round(i * 22 + Math.random() * 20);
+      wrap.appendChild(c);
+      try {
+        var a = c.animate([
+          { transform: "translate(0,0) scale(.25)", opacity: 0, offset: 0 },
+          { transform: "translate(" + (dx * 0.45).toFixed(1) + "px," + (dy * 0.5).toFixed(1) + "px) scale(" + (g * 0.55).toFixed(2) + ")", opacity: 1, offset: 0.22 },
+          { transform: "translate(" + dx.toFixed(1) + "px," + (dy + rise * 0.5).toFixed(1) + "px) scale(" + g.toFixed(2) + ")", opacity: 0.88, offset: 0.6 },
+          { transform: "translate(" + (dx * 1.25).toFixed(1) + "px," + (dy + rise).toFixed(1) + "px) scale(" + (g * 1.35).toFixed(2) + ")", opacity: 0, offset: 1 }
+        ], { duration: life, delay: delay, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
+      } catch (e) { /* skip */ }
+    }
+    stage.appendChild(wrap);
+    setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, life + 400);
+  }
+
+  function visualTick() {
+    vRaf = 0;
+    if (!ctx) { vq.length = 0; return; }
+    var now = ctx.currentTime - latency();
+    while (vq.length && vq[0].t <= now) {
+      var ev = vq.shift();
+      if (now - ev.t < ev.dur + 0.1) { wiggle(ev.dur); puff(ev.dur); }   // skip stale events (e.g. tab was hidden)
+    }
+    if (vq.length) vRaf = requestAnimationFrame(visualTick);
+  }
+  function queueVisual(t, dur) {
+    vq.push({ t: t, dur: dur });
+    if (!vRaf) vRaf = requestAnimationFrame(visualTick);
+  }
+  function clearVisuals() { vq.length = 0; }
+
   function playNextPhrase() {
     if (!soundOn) return;
     try {
@@ -356,6 +486,7 @@
         var slot = phrase[i][1] * BEAT;
         var dur = Math.min(0.45, Math.max(0.12, slot - GAP));
         fart(t, F[phrase[i][0]], dur);
+        queueVisual(t, dur);
         t += slot;
       }
       queueEnd = t + 0.08;
@@ -368,6 +499,7 @@
     soundOn = !soundOn;
     soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
     soundBtn.textContent = soundOn ? "💨 Sound on" : "Sound off";
+    if (!soundOn) { clearVisuals(); if (ctx) queueEnd = ctx.currentTime; }
     try {
       if (master) master.gain.setTargetAtTime(soundOn ? 0.9 : 0, ctx.currentTime, 0.02);
       if (soundOn) getCtx();
